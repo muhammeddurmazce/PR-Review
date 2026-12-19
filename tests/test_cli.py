@@ -77,6 +77,6 @@ def test_the_stages_chain_into_a_report(tmp_path):
 
     built = report.build(tmp_path / "p")
     assert built["repository"] == NARROW and built["summary"]["findings"] == 2
-    assert set(built["summary"]["scores"]) == {"location", "family", "type"}
+    assert set(built["summary"]["scores"]) == {"pr_binary", "file", "location", "family", "type"}
     text = report_txt.render(built)
     assert "PR #14" in text and f"PR #{two.pull_request['id']}" in text

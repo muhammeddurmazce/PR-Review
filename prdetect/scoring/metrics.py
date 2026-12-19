@@ -13,9 +13,9 @@ answer key does not score neither helps nor hurts. Recall counts scored labels.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Iterable, Sequence
 
-from prdetect.cases import Case
+from prdetect.cases import Case, Prediction
 from prdetect.scoring.matching import MatchResult
 
 
@@ -70,4 +70,33 @@ def score(cases: Sequence[Case], results: dict[str, MatchResult]) -> ScoreCard:
                 card.neutral_out_scope += 1
         card.false_alarm += len(result.unmatched_predictions)
         card.false_negative += sum(1 for label in result.unmatched_labels if label.scored)
+    return card
+
+
+def score_pr(cases: Sequence[Case], predictions: Iterable[Prediction]) -> ScoreCard:
+    """PR-level binary classification: defective PR vs. clean PR.
+
+    A pull request with scored labels is a true positive when at least one
+    finding is published for it, and a false negative otherwise. A clean pull
+    request with any published finding is a false alarm. Pull requests whose
+    labels are all unscored are neutral when flagged and ignored when silent.
+    """
+    flagged = {prediction.case_id for prediction in predictions}
+    card = ScoreCard()
+    for case in cases:
+        has_finding = case.case_id in flagged
+        if case.scored_labels:
+            if has_finding:
+                card.true_positive += 1
+            else:
+                card.false_negative += 1
+        elif case.labels:
+            if has_finding:
+                if any(label.in_scope for label in case.labels):
+                    card.neutral_optional += 1
+                else:
+                    card.neutral_out_scope += 1
+        else:
+            if has_finding:
+                card.false_alarm += 1
     return card

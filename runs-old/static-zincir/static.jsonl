@@ -1,0 +1,26 @@
+{"case_id": "replay-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "replay-01-kusurlu", "is_defective": true, "diagnostics": [{"tool": "ruff", "rule": "F841", "file": "tests/test_replay.py", "line": 12, "message": "Local variable `ilk` is assigned to but never used"}, {"tool": "ruff", "rule": "F841", "file": "tests/test_replay.py", "line": 13, "message": "Local variable `ikinci` is assigned to but never used"}]}
+{"case_id": "dlq-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "dlq-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "ckpt-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "ckpt-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "bus-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "bus-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "schema-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "schema-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "log-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "log-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "retryable-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "retryable-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "profile-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "profile-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "clean-schema-v4", "is_defective": false, "diagnostics": [{"tool": "pyright", "rule": "reportArgumentType", "file": "tests/test_registry.py", "line": 40, "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"iterable\" of type \"Iterable[list[bytes]]\" in function \"__init__\"\n  Type \"Unknown | None\" is not assignable to type \"Iterable[list[bytes]]\"\n    \"None\" is incompatible with protocol \"Iterable[list[bytes]]\"\n      \"__iter__\" is not present"}, {"tool": "pyright", "rule": "reportCallIssue", "file": "tests/test_registry.py", "line": 40, "message": "No overloads for \"__init__\" match the provided arguments"}, {"tool": "pyright", "rule": "reportArgumentType", "file": "tests/test_registry.py", "line": 50, "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"iterable\" of type \"Iterable[SupportsRichComparisonT@sorted]\" in function \"sorted\"\n  Type \"Unknown | None\" is not assignable to type \"Iterable[SupportsRichComparisonT@sorted]\"\n    \"None\" is incompatible with protocol \"Iterable[SupportsRichComparisonT@sorted]\"\n      \"__iter__\" is not present"}, {"tool": "pyright", "rule": "reportOptionalMemberAccess", "file": "tests/test_registry.py", "line": 50, "message": "\"get\" is not a known attribute of \"None\""}]}
+{"case_id": "clean-state-paused", "is_defective": false, "diagnostics": []}
+{"case_id": "clean-bus-drain", "is_defective": false, "diagnostics": []}
+{"case_id": "clean-counters-many", "is_defective": false, "diagnostics": []}
+{"case_id": "clean-inventory-handler", "is_defective": false, "diagnostics": []}
+{"case_id": "clean-dlq-batch", "is_defective": false, "diagnostics": []}
+{"case_id": "clean-clock-tests", "is_defective": false, "diagnostics": []}
+{"case_id": "clean-codec-encode", "is_defective": false, "diagnostics": []}
+{"case_id": "clean-log-stage", "is_defective": false, "diagnostics": []}
+{"case_id": "clean-factory-batch", "is_defective": false, "diagnostics": []}

@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-RUNG_NAMES = {"location": "konum", "family": "aile", "type": "tür"}
+RUNG_NAMES = {"pr_binary": "pr", "file": "dosya", "location": "konum", "family": "aile", "type": "tür"}
 VERDICTS = {"true_positive": "doğru", "neutral": "puanlanmayan etiket", "false_alarm": "yanlış alarm",
             "unscored": "etiket yok"}
 
@@ -43,6 +43,11 @@ def render(report: dict) -> str:
                        f"P={card['precision']:.3f} R={card['recall']:.3f} F1={card['f1']:.3f}")
     else:
         out.append("Doğruluk  : bu repo için cevap anahtarı yok")
+    timing = summary.get("timing")
+    if timing:
+        out.append(f"Süre      : toplam {timing['total_s']:.1f} sn  "
+                   f"(PR ort. {timing['mean_s']:.2f} sn, ortanca {timing['median_s']:.2f} sn, "
+                   f"p95 {timing['p95_s']:.2f} sn, maks {timing['max_s']:.2f} sn)")
     out.append("")
 
     for pull in report["pull_requests"]:

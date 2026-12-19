@@ -31,7 +31,7 @@ def test_every_kind_the_prompt_can_name_has_a_severity():
 
 
 def test_the_comment_is_a_table_most_severe_first():
-    raw = comment.render(FINDINGS, "abc123def4567890", "ollama:qwen3.8:27b", "g")
+    raw = comment.render(FINDINGS, "abc123def4567890", "ollama:qwen3.8:27b")
     lines = raw.split("\n")
     assert lines[0] == comment.HEADING
     assert "3 bulgu (1 HIGH, 1 MEDIUM, 1 LOW)." in raw
@@ -40,21 +40,24 @@ def test_the_comment_is_a_table_most_severe_first():
     assert "`app/db.py:12-14`" in rows[0] and "`app/views.py:30`" in rows[1]
     assert "Query built \\| from input with f-string" in rows[0], "a cell stays on one line and one column"
     assert "abc123def456" in raw and "abc123def4567890" not in raw
+    assert lines[-1] == ("_Otomatik inceleme: model qwen3.8:27b. Satırlar abc123def456 commit'ine göre; "
+                         "bulgular yanlış olabilir._"), "the footer names the model and the commit, not the run"
 
 
 def test_the_comment_carries_nothing_from_the_answer_key():
-    raw = comment.render(FINDINGS, "abc", None, "g")
+    raw = comment.render(FINDINGS, "abc", None)
     assert "PR-1-f1" not in raw and "assigned" not in raw
 
 
 def test_a_pull_request_without_findings_says_so():
-    raw = comment.render([], "abc", None, "g")
+    raw = comment.render([], "abc", "ollama:qwen3.8:27b")
     assert raw.startswith(comment.HEADING) and comment.NO_FINDINGS in raw
     assert "|" not in raw and comment.NO_SOURCE not in raw
+    assert raw.endswith("bulgular gözden kaçmış olabilir._")
 
 
 def test_no_findings_without_source_to_read_is_not_a_clean_review():
-    raw = comment.render([], "abc", None, "g", reviews_source=False)
+    raw = comment.render([], "abc", None, reviews_source=False)
     assert comment.NO_FINDINGS in raw and comment.NO_SOURCE in raw
 
 
@@ -98,7 +101,7 @@ def test_a_later_run_updates_the_same_comment():
 
 def test_an_old_table_is_replaced_when_the_findings_are_gone():
     stale = FakeComments([_existing(5, comment.HEADING + "\nold table")])
-    raw = comment.render([], "abc", None, "g")
+    raw = comment.render([], "abc", None)
     assert comment.upsert(stale, "w", "r", 7, raw) == ("updated", 5)
     assert stale.updated == [(5, raw)] and not stale.posted
 

@@ -4,6 +4,9 @@
     LLM_MODEL                   the Ollama model tag, e.g. qwen3.8:27b
     BITBUCKET_CLOUD_EMAIL       the Bitbucket account's email
     BITBUCKET_CLOUD_API_TOKEN   a Bitbucket API token
+    LANGFUSE_SECRET_KEY         Langfuse Cloud secret key (sk-lf-...)
+    LANGFUSE_PUBLIC_KEY         Langfuse Cloud public key (pk-lf-...)
+    LANGFUSE_BASE_URL           Langfuse Cloud base URL (e.g. https://cloud.langfuse.com)
 
 A variable set in the environment wins over the same name in `.env`, and a flag
 given on the command line wins over both.
@@ -17,6 +20,10 @@ from prdetect import paths
 
 SERVER_URL = "SERVER_URL"
 LLM_MODEL = "LLM_MODEL"
+LANGFUSE_SECRET_KEY = "LANGFUSE_SECRET_KEY"
+LANGFUSE_PUBLIC_KEY = "LANGFUSE_PUBLIC_KEY"
+LANGFUSE_BASE_URL = "LANGFUSE_BASE_URL"
+LANGFUSE_HOST = "LANGFUSE_HOST"
 
 
 def read_env_file(path: Path) -> dict[str, str]:

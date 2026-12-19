@@ -13,3 +13,9 @@ reports/
 
 *.ipynb
 colab_a100_ollama.py
+
+repolar/
+repo/
+data/
+stock_bench/
+zincir_repo_olusturma/

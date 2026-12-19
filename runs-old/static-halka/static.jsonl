@@ -1,0 +1,110 @@
+{"case_id": "authz-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "authz-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "authz-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "authz-02-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "authz-03-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "authz-03-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "inj-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "inj-01-kusurlu", "is_defective": true, "diagnostics": [{"tool": "ruff", "rule": "S608", "file": "halka/reporting/selectors.py", "line": 38, "message": "Possible SQL injection vector through string-based query construction"}]}
+{"case_id": "inj-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "inj-02-kusurlu", "is_defective": true, "diagnostics": [{"tool": "ruff", "rule": "S602", "file": "halka/integrations/services.py", "line": 57, "message": "`subprocess` call with `shell=True` identified, security issue"}]}
+{"case_id": "inj-03-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "inj-03-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "sec-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "sec-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "sec-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "sec-02-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "sec-03-temiz", "is_defective": false, "diagnostics": [{"tool": "pyright", "rule": "reportAttributeAccessIssue", "file": "halka/integrations/services.py", "line": 32, "message": "Cannot access attribute \"id\" for class \"Connector\"\n  Attribute \"id\" is unknown"}]}
+{"case_id": "sec-03-kusurlu", "is_defective": true, "diagnostics": [{"tool": "pyright", "rule": "reportAttributeAccessIssue", "file": "halka/integrations/services.py", "line": 33, "message": "Cannot access attribute \"id\" for class \"Connector\"\n  Attribute \"id\" is unknown"}]}
+{"case_id": "ssrf-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "ssrf-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "ssrf-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "ssrf-02-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "ssrf-03-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "ssrf-03-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "deser-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "deser-01-kusurlu", "is_defective": true, "diagnostics": [{"tool": "ruff", "rule": "S506", "file": "halka/integrations/services.py", "line": 20, "message": "Probable use of unsafe loader `Loader` with `yaml.load`. Allows instantiation of arbitrary objects. Consider `yaml.safe_load`."}]}
+{"case_id": "deser-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "deser-02-kusurlu", "is_defective": true, "diagnostics": [{"tool": "ruff", "rule": "S301", "file": "halka/workspaces/services.py", "line": 62, "message": "`pickle` and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue"}]}
+{"case_id": "deser-03-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "deser-03-kusurlu", "is_defective": true, "diagnostics": [{"tool": "ruff", "rule": "S314", "file": "halka/integrations/client.py", "line": 38, "message": "Using `xml` to parse untrusted data is known to be vulnerable to XML attacks; use `defusedxml` equivalents"}]}
+{"case_id": "crypto-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "crypto-01-kusurlu", "is_defective": true, "diagnostics": [{"tool": "ruff", "rule": "S324", "file": "halka/integrations/webhooks.py", "line": 50, "message": "Probable use of insecure hash functions in `hashlib`: `md5`"}]}
+{"case_id": "crypto-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "crypto-02-kusurlu", "is_defective": true, "diagnostics": [{"tool": "ruff", "rule": "S311", "file": "halka/workspaces/services.py", "line": 60, "message": "Standard pseudo-random generators are not suitable for cryptographic purposes"}]}
+{"case_id": "crypto-03-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "crypto-03-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "disc-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "disc-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "disc-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "disc-02-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "disc-03-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "disc-03-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "corr-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "corr-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "corr-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "corr-02-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "corr-03-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "corr-03-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "maint-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "maint-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "maint-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "maint-02-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "maint-03-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "maint-03-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "maint-04-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "maint-04-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "data-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "data-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "data-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "data-02-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "data-03-temiz", "is_defective": false, "diagnostics": [{"tool": "pyright", "rule": "reportAttributeAccessIssue", "file": "halka/billing/services.py", "line": 44, "message": "Cannot access attribute \"id\" for class \"Invoice\"\n  Attribute \"id\" is unknown"}]}
+{"case_id": "data-03-kusurlu", "is_defective": true, "diagnostics": [{"tool": "pyright", "rule": "reportAttributeAccessIssue", "file": "halka/billing/services.py", "line": 45, "message": "Cannot access attribute \"id\" for class \"Invoice\"\n  Attribute \"id\" is unknown"}]}
+{"case_id": "conc-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "conc-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "conc-02-temiz", "is_defective": false, "diagnostics": [{"tool": "pyright", "rule": "reportAttributeAccessIssue", "file": "halka/billing/tasks.py", "line": 48, "message": "Cannot access attribute \"id\" for class \"Invoice\"\n  Attribute \"id\" is unknown"}, {"tool": "pyright", "rule": "reportAttributeAccessIssue", "file": "halka/billing/tasks.py", "line": 49, "message": "Cannot access attribute \"id\" for class \"Invoice\"\n  Attribute \"id\" is unknown"}]}
+{"case_id": "conc-02-kusurlu", "is_defective": true, "diagnostics": [{"tool": "pyright", "rule": "reportAttributeAccessIssue", "file": "halka/billing/tasks.py", "line": 48, "message": "Cannot access attribute \"id\" for class \"Invoice\"\n  Attribute \"id\" is unknown"}, {"tool": "pyright", "rule": "reportAttributeAccessIssue", "file": "halka/billing/tasks.py", "line": 49, "message": "Cannot access attribute \"id\" for class \"Invoice\"\n  Attribute \"id\" is unknown"}]}
+{"case_id": "conc-03-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "conc-03-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "err-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "err-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "err-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "err-02-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "err-03-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "err-03-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "perf-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "perf-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "perf-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "perf-02-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "perf-03-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "perf-03-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "test-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "test-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "test-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "test-02-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "test-03-temiz", "is_defective": false, "diagnostics": [{"tool": "ruff", "rule": "S106", "file": "tests/test_workspaces_selectors.py", "line": 40, "message": "Possible hardcoded password assigned to argument: \"password_hash\""}]}
+{"case_id": "test-03-kusurlu", "is_defective": true, "diagnostics": [{"tool": "ruff", "rule": "S106", "file": "tests/test_workspaces_selectors.py", "line": 36, "message": "Possible hardcoded password assigned to argument: \"password_hash\""}, {"tool": "pyright", "rule": "reportAttributeAccessIssue", "file": "tests/test_workspaces_selectors.py", "line": 43, "message": "Cannot access attribute \"id\" for class \"Membership\"\n  Attribute \"id\" is unknown"}, {"tool": "pyright", "rule": "reportAttributeAccessIssue", "file": "tests/test_workspaces_selectors.py", "line": 43, "message": "Cannot access attribute \"id\" for class \"Membership\"\n  Attribute \"id\" is unknown"}]}
+{"case_id": "conf-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "conf-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "conf-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "conf-02-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "conf-03-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "conf-03-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "edge-01-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "edge-01-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "edge-02-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "edge-02-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "edge-03-temiz", "is_defective": false, "diagnostics": []}
+{"case_id": "edge-03-kusurlu", "is_defective": true, "diagnostics": []}
+{"case_id": "temiz-01-kilit-anahtari-yardimciya", "is_defective": false, "diagnostics": []}
+{"case_id": "temiz-02-baslik-kirpma-yardimcisi", "is_defective": false, "diagnostics": []}
+{"case_id": "temiz-03-olu-kod-temizligi", "is_defective": false, "diagnostics": []}
+{"case_id": "temiz-04-uyelik-arama-yardimcisi", "is_defective": false, "diagnostics": []}
+{"case_id": "temiz-05-sayfalama-yardimcisi", "is_defective": false, "diagnostics": []}
+{"case_id": "temiz-06-senkron-komutu-ayarlara", "is_defective": false, "diagnostics": []}
+{"case_id": "temiz-07-kapsam-testi", "is_defective": false, "diagnostics": [{"tool": "pyright", "rule": "reportAttributeAccessIssue", "file": "tests/test_workspaces_selectors.py", "line": 19, "message": "Cannot access attribute \"id\" for class \"Organization\"\n  Attribute \"id\" is unknown"}]}
+{"case_id": "temiz-08-alan-listesi-genisletildi", "is_defective": false, "diagnostics": []}
+{"case_id": "temiz-09-siralama-yonu", "is_defective": false, "diagnostics": []}
+{"case_id": "temiz-10-hata-mesaji-tek-tiplestirildi", "is_defective": false, "diagnostics": []}
+{"case_id": "temiz-11-ornek-ortam-dosyasi", "is_defective": false, "diagnostics": []}
+{"case_id": "temiz-12-uye-listesine-rol-suzgeci", "is_defective": false, "diagnostics": []}

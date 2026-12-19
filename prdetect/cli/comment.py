@@ -79,7 +79,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if pull_id is None:
                 record({"case_id": case_id, "action": "no pull request"})
                 continue
-            raw = comment.render(findings[case_id], case.head_commit, manifest.get("model"), run_dir.name,
+            raw = comment.render(findings[case_id], case.head_commit, manifest.get("model"),
                                  reviews_source=case.reviewable)
             (previews / f"{case_id}.md").write_text(raw + "\n", encoding="utf-8")
             row = {"case_id": case_id, "pull_request": pull_id, "findings": len(findings[case_id])}

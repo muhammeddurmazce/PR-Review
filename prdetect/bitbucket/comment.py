@@ -48,12 +48,13 @@ NO_FINDINGS = "**Bulgu yok.** Otomatik inceleme bu pull request'te raporlanacak 
 NO_SOURCE = "Not: bu pull request Python kaynağı değiştirmiyor; model yalnız Python dosyalarını inceliyor."
 
 
-def render(findings: Sequence[dict], head_commit: str, model: str | None, run: str,
-           reviews_source: bool = True) -> str:
+def render(findings: Sequence[dict], head_commit: str, model: str | None, reviews_source: bool = True) -> str:
     """The comment text, in Bitbucket markdown.
 
     With `reviews_source` False the pull request changes no file the model reads,
     and the comment says so, so that "no findings" is not taken for a clean review.
+    The footer names what a reader can check -- the model and the commit -- and
+    nothing about how the review was run on this machine.
     """
     rows = ordered(findings)
     if rows:
@@ -67,8 +68,9 @@ def render(findings: Sequence[dict], head_commit: str, model: str | None, run: s
                  for index, f in enumerate(rows, start=1)]
     else:
         body = [NO_FINDINGS] if reviews_source else [NO_FINDINGS, "", NO_SOURCE]
-    footer = (f"_Otomatik inceleme: model {model or '-'}, koşu {run}. Satırlar {head_commit[:12]} "
-              f"commit'ine göre; bulgular yanlış olabilir._")
+    caveat = "bulgular yanlış olabilir" if rows else "bulgular gözden kaçmış olabilir"
+    footer = (f"_Otomatik inceleme: model {(model or '-').removeprefix('ollama:')}. "
+              f"Satırlar {head_commit[:12]} commit'ine göre; {caveat}._")
     return "\n".join([HEADING, "", *body, "", footer])
 
 

@@ -16,14 +16,18 @@ uv venv --python 3.11 venv
 uv pip install --python venv/bin/python -r requirements.txt
 ```
 
-`.env` at the project root holds the model server and the Bitbucket credentials
-(an API token that can read repositories and read and write pull requests):
+`.env` at the project root holds the model server, the Bitbucket credentials
+(an API token that can read repositories and read and write pull requests), and
+optional Langfuse Cloud keys for tracing LangChain and LangGraph runs:
 
 ```
 SERVER_URL=https://...          # the Ollama server, e.g. an ngrok tunnel
 LLM_MODEL=qwen3.8:27b
 BITBUCKET_CLOUD_EMAIL=...
 BITBUCKET_CLOUD_API_TOKEN=...
+LANGFUSE_SECRET_KEY=sk-lf-...
+LANGFUSE_PUBLIC_KEY=pk-lf-...
+LANGFUSE_BASE_URL=https://cloud.langfuse.com
 ```
 
 A variable set in the shell wins over `.env`, and `--model` / `--base-url` win

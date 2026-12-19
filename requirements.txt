@@ -1,2 +1,6 @@
-# prdetect itself uses only the Python standard library (3.11).
+langchain==1.4.9
+langchain-core==1.7.6
+langchain-ollama==1.1.0
+langgraph==1.2.20
+langfuse==5.2.0
 pytest==9.1.1

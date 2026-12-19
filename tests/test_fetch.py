@@ -3,8 +3,11 @@ from __future__ import annotations
 
 import pytest
 
+from prdetect import paths
 from prdetect.bitbucket.client import Bitbucket
 from prdetect.bitbucket.fetch import build_case, parse_diff
+from prdetect.cases import is_code, load_cases
+from prdetect.cli import load_local
 
 DIFF = """diff --git a/app.py b/app.py
 index 1111111..2222222 100644
@@ -70,3 +73,30 @@ def test_credentials_are_required(tmp_path, monkeypatch):
         Bitbucket.from_env(tmp_path / ".env", cache_dir=None)
     (tmp_path / ".env").write_text("BITBUCKET_CLOUD_EMAIL=a@b.c\nBITBUCKET_CLOUD_API_TOKEN=secret\n")
     assert Bitbucket.from_env(tmp_path / ".env", cache_dir=None).cache_dir is None
+
+
+def test_local_zincir_benchmarks_load_and_satisfy_case_invariants(tmp_path):
+    for preset, expected_prs, expected_defective, expected_labels in (
+        ("zincir_dev", 26, 8, 16),
+        ("zincir_holdout", 18, 6, 10),
+    ):
+        corpus_path, git_repo = load_local.PRESETS[preset]
+        if not corpus_path.exists() or not (git_repo / ".git").exists():
+            pytest.skip(f"local benchmark {preset} not present")
+        out_cases = tmp_path / f"{preset}.jsonl"
+        out_key = tmp_path / f"{preset}.json"
+        assert load_local.main([
+            "--preset", preset,
+            "--out", str(out_cases),
+            "--answer-key-out", str(out_key),
+        ]) == 0
+        loaded = load_cases(out_cases)
+        assert len(loaded) == expected_prs
+        assert sum(c.is_defective for c in loaded) == expected_defective
+        assert sum(len(c.scored_labels) for c in loaded) == expected_labels
+        for item in loaded:
+            assert item.context_files and not (set(item.context_files) & set(item.head_files))
+            for label in item.scored_labels:
+                assert label.in_scope == is_code(label.span.file)
+                assert item.touches(label.span) or label.pure_deletion
+                assert label.title.strip()

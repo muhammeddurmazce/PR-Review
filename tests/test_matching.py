@@ -153,3 +153,30 @@ def test_a_prediction_for_an_unknown_case_is_refused():
     case = _one_case(_label(Span("a.py", 1, 1)))
     with pytest.raises(SystemExit):
         match_all([case], [Prediction("nope", Span("a.py", 1, 1), "xss")], MatchConfig())
+
+
+def test_pr_binary_and_file_level_metrics():
+    defective = _one_case(_label(Span("a.py", 10, 10), case_id="c1"))
+    defective.case_id = "c1"
+    clean = Case(case_id="c2", pr_title="", pr_description="", changed_files=("b.py",),
+                 deleted_files=(), added_lines={"b.py": frozenset({1})},
+                 head_files={"b.py": "\n" * 10}, context_files={}, diff="", labels=())
+    unscored = _one_case(_label(Span("c.py", 5, 5), required=False, case_id="c3"))
+    unscored.case_id = "c3"
+    dataset = [defective, clean, unscored]
+
+    # Finding in the right file (a.py) but far from line 10 (line 28):
+    # - file rung (tolerance=None, type_mode="none"): TP=1, FP=0, FN=0
+    # - location rung (tolerance=10, type_mode="none"): TP=0, FP=1, FN=1
+    # - pr_binary: c1 flagged (TP=1), c2 silent (FP=0), c3 flagged (neutral_optional=1)
+    preds = [
+        Prediction("c1", Span("a.py", 28, 28), "xss"),
+        Prediction("c3", Span("c.py", 5, 5), "missing_authz_check"),
+    ]
+    file_card = metrics.score(dataset, match_all(dataset, preds, MatchConfig(tolerance=None, type_mode="none")))
+    loc_card = metrics.score(dataset, match_all(dataset, preds, MatchConfig(tolerance=10, type_mode="none")))
+    pr_card = metrics.score_pr(dataset, preds)
+
+    assert (file_card.true_positive, file_card.false_alarm, file_card.false_negative) == (1, 0, 0)
+    assert (loc_card.true_positive, loc_card.false_alarm, loc_card.false_negative) == (0, 1, 1)
+    assert (pr_card.true_positive, pr_card.false_alarm, pr_card.false_negative, pr_card.neutral_optional) == (1, 0, 0, 1)
