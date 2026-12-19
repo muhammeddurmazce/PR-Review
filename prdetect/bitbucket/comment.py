@@ -7,7 +7,7 @@ request shows that it was reviewed. A later run updates that same comment
 instead of adding another; a comment is recognised as ours by its first line,
 `HEADING`.
 
-Only what a run published reaches Bitbucket: severity, kind, file:line and the
+Only what a run published reaches the pull request: severity, kind, file:line and the
 finding's title. Nothing from an answer key is ever written.
 """
 from __future__ import annotations
@@ -49,7 +49,7 @@ NO_SOURCE = "Not: bu pull request Python kaynağı değiştirmiyor; model yalnı
 
 
 def render(findings: Sequence[dict], head_commit: str, model: str | None, reviews_source: bool = True) -> str:
-    """The comment text, in Bitbucket markdown.
+    """The comment text, in markdown both Bitbucket and GitHub render.
 
     With `reviews_source` False the pull request changes no file the model reads,
     and the comment says so, so that "no findings" is not taken for a clean review.

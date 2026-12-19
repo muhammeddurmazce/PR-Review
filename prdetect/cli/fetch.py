@@ -1,10 +1,11 @@
-"""Fetch a repository's pull requests from Bitbucket as cases.
+"""Fetch a repository's pull requests from Bitbucket or GitHub as cases.
 
     python -m prdetect.cli.fetch --repo genis_olcum_reposu
+    python -m prdetect.cli.fetch --repo genis_olcum_reposu --platform github
 
 writes `data/cases/<repo>.jsonl`, the file every later stage reads. Labels come
-from `data/answer_keys/<repo>.json` when it exists. Nothing is written to
-Bitbucket.
+from `data/answer_keys/<repo>.json` when it exists. Nothing is written to the
+repository.
 """
 from __future__ import annotations
 
@@ -14,21 +15,22 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-from prdetect import paths
-from prdetect.bitbucket.client import DEFAULT_WORKSPACE, Bitbucket
+from prdetect import paths, platforms
 from prdetect.bitbucket.fetch import build_case, load_answer_key
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Fetch a repository's Bitbucket pull requests as cases.")
+    parser = argparse.ArgumentParser(description="Fetch a repository's pull requests as cases.")
     parser.add_argument("--repo", required=True, help="repository slug, e.g. genis_olcum_reposu")
-    parser.add_argument("--workspace", default=DEFAULT_WORKSPACE)
-    parser.add_argument("--state", default="OPEN", choices=("OPEN", "MERGED", "DECLINED", "SUPERSEDED"))
+    platforms.add_arguments(parser)
+    parser.add_argument("--state", default="OPEN", choices=platforms.STATES,
+                        help="GitHub has no SUPERSEDED; its MERGED and DECLINED are closed pull requests")
     parser.add_argument("--answer-key", type=Path, help="defaults to data/answer_keys/<repo>.json")
     parser.add_argument("--out", type=Path, help="defaults to data/cases/<repo>.jsonl")
     args = parser.parse_args(argv)
 
-    client = Bitbucket.from_env()
+    client = platforms.client(args.platform)
+    args.workspace = args.workspace or platforms.owner(args.platform)
     answer_key = load_answer_key(args.answer_key or paths.answer_key_file(args.repo))
     pulls = client.pull_requests(args.workspace, args.repo, args.state)
     if not pulls:

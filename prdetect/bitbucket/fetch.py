@@ -1,4 +1,4 @@
-"""Turn a Bitbucket pull request into a case.
+"""Turn a pull request into a case: from Bitbucket, or from GitHub in the same shape.
 
 One case per pull request, keyed `PR-<id>`. A case carries the pull request's
 title and description, its diff, the new-side lines it adds, the files it changed
@@ -65,7 +65,8 @@ def load_answer_key(path: Path) -> dict[str, dict]:
 def build_case(pull: dict, diff: str, tree: dict[str, str], key: dict | None) -> dict:
     """One line of a cases file, from a pull request, its diff, its tree and its labels."""
     source = pull["source"]["commit"]["hash"]
-    if key and not key["head_commit"].startswith(source):
+    # Bitbucket names a commit by its first 12 characters, GitHub by all 40: either may be the shorter.
+    if key and not (key["head_commit"].startswith(source) or source.startswith(key["head_commit"])):
         raise SystemExit(f"PR #{pull['id']}: the answer key was written for {key['head_commit'][:12]}, "
                          f"the pull request is now at {source}; its line numbers no longer apply")
     case_id = f"PR-{pull['id']}"

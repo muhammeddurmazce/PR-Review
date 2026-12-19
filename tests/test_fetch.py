@@ -61,6 +61,12 @@ def test_an_answer_key_for_another_commit_is_refused():
         build_case(PULL, DIFF, TREE, {**KEY, "head_commit": "ffffffffffff"})
 
 
+def test_a_full_commit_matches_a_key_written_with_a_short_one_and_the_other_way():
+    full = "abc123def456" + "0" * 28
+    assert build_case({**PULL, "source": {**PULL["source"], "commit": {"hash": full}}}, DIFF, TREE, KEY)["labelled"]
+    assert build_case(PULL, DIFF, TREE, {**KEY, "head_commit": full})["labelled"]
+
+
 def test_a_changed_file_missing_from_the_tree_is_refused():
     with pytest.raises(SystemExit, match="not in the tree"):
         build_case(PULL, DIFF, {"lib.py": ""}, None)

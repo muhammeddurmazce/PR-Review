@@ -217,7 +217,7 @@ def test_without_post_nothing_reaches_bitbucket(tmp_path, monkeypatch):
     item = case(NARROW, "PR-14")
     run_dir = _publish_run(tmp_path, [{"case_id": "PR-14", "file": "README.md", "line": 3,
                                         "type": "hardcoded_credential", "message": "Password in README"}])
-    monkeypatch.setattr(comment_cli.Bitbucket, "from_env", lambda: pytest.fail("no client without --post"))
+    monkeypatch.setattr(comment_cli.platforms, "client", lambda name: pytest.fail("no client without --post"))
     assert comment_cli.main(["--run", str(run_dir), "--quiet"]) == 0
     preview = (run_dir / "comments" / "PR-14.md").read_text(encoding="utf-8")
     assert "| 1 | HIGH | `hardcoded_credential` | `README.md:3` | Password in README |" in preview
@@ -238,7 +238,7 @@ def test_post_writes_under_every_pull_request_and_skips_a_moved_branch(tmp_path,
             return {"source": {"commit": {"hash": head}}}
 
     client = Client([])
-    monkeypatch.setattr(comment_cli.Bitbucket, "from_env", lambda: client)
+    monkeypatch.setattr(comment_cli.platforms, "client", lambda name: client)
     code = comment_cli.main(["--run", str(run_dir), "--post", "--case", "PR-2", "--case", "PR-14", "--case", "PR-1",
                              "--quiet"])
     actions = {row["case_id"]: row["action"] for row in runs.read_rows(run_dir / "comments.jsonl")}
@@ -258,7 +258,7 @@ def test_an_incomplete_run_does_not_say_there_are_no_findings(tmp_path, monkeypa
             return {"source": {"commit": {"hash": heads[pull_id]}}}
 
     client = Client([])
-    monkeypatch.setattr(comment_cli.Bitbucket, "from_env", lambda: client)
+    monkeypatch.setattr(comment_cli.platforms, "client", lambda name: client)
     code = comment_cli.main(["--run", str(run_dir), "--post", "--case", "PR-1", "--case", "PR-14", "--quiet"])
     actions = {row["case_id"]: row["action"] for row in runs.read_rows(run_dir / "comments.jsonl")}
     assert actions == {"PR-1": "incomplete run", "PR-14": "created"}
@@ -285,7 +285,7 @@ def test_a_pull_request_bitbucket_fails_on_is_recorded_and_the_rest_go_on(tmp_pa
         {"case_id": "PR-1", "file": "a.py", "line": 1, "type": "xss", "message": "m"},
         {"case_id": "PR-14", "file": "README.md", "line": 3, "type": "hardcoded_credential", "message": "m"}])
     client = _client_failing_on(1, BitbucketError("GET x: TimeoutError: The read operation timed out"))
-    monkeypatch.setattr(comment_cli.Bitbucket, "from_env", lambda: client)
+    monkeypatch.setattr(comment_cli.platforms, "client", lambda name: client)
     code = comment_cli.main(["--run", str(run_dir), "--post", "--case", "PR-1", "--case", "PR-14", "--quiet"])
     rows = {row["case_id"]: row for row in runs.read_rows(run_dir / "comments.jsonl")}
     assert rows["PR-1"]["action"] == "error" and "timed out" in rows["PR-1"]["error"]
@@ -296,7 +296,7 @@ def test_a_pull_request_bitbucket_fails_on_is_recorded_and_the_rest_go_on(tmp_pa
 def test_a_refused_token_stops_the_command(tmp_path, monkeypatch):
     run_dir = _publish_run(tmp_path, [{"case_id": "PR-1", "file": "a.py", "line": 1, "type": "xss", "message": "m"}])
     client = _client_failing_on(1, BitbucketError("GET x: HTTP 403 forbidden", 403))
-    monkeypatch.setattr(comment_cli.Bitbucket, "from_env", lambda: client)
+    monkeypatch.setattr(comment_cli.platforms, "client", lambda name: client)
     with pytest.raises(BitbucketError, match="403"):
         comment_cli.main(["--run", str(run_dir), "--post", "--case", "PR-1", "--case", "PR-14", "--quiet"])
     assert not client.posted

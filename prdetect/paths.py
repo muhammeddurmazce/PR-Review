@@ -9,6 +9,7 @@ DATA = ROOT / "data"
 CASES = DATA / "cases"
 ANSWER_KEYS = DATA / "answer_keys"
 BITBUCKET_CACHE = DATA / "cache" / "bitbucket"
+GITHUB_CACHE = DATA / "cache" / "github"
 RUNS = ROOT / "runs"
 REPORTS = ROOT / "reports"
 

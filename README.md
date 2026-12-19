@@ -2,8 +2,8 @@
 
 Reviews a pull request with a local open-weight model and reports the defects it
 introduces, by file and line, with a kind from a fixed catalogue. Pull requests
-are read from Bitbucket Cloud, and the only thing written back is one comment
-under each pull request listing its findings (`comment --post`).
+are read from Bitbucket Cloud or GitHub, and the only thing written back is one
+comment under each pull request listing its findings (`comment --post`).
 
 The code under review is confidential, so the model is always a local
 open-weight one served by [Ollama](https://ollama.com) — on this machine or on a
@@ -16,22 +16,26 @@ uv venv --python 3.11 venv
 uv pip install --python venv/bin/python -r requirements.txt
 ```
 
-`.env` at the project root holds the model server, the Bitbucket credentials
-(an API token that can read repositories and read and write pull requests), and
-optional Langfuse Cloud keys for tracing LangChain and LangGraph runs:
+`.env` at the project root holds the model server, the credentials of the
+platform the pull requests are on, and optional Langfuse Cloud keys for tracing
+LangChain and LangGraph runs:
 
 ```
 SERVER_URL=https://...          # the Ollama server, e.g. an ngrok tunnel
 LLM_MODEL=qwen3.8:27b
-BITBUCKET_CLOUD_EMAIL=...
-BITBUCKET_CLOUD_API_TOKEN=...
+PLATFORM=github                 # or bitbucket, the default
+GITHUB_TOKEN=github_pat_...     # fine-grained: Contents read, Pull requests read and write
+BITBUCKET_CLOUD_EMAIL=...       # for Bitbucket: an API token that reads repositories
+BITBUCKET_CLOUD_API_TOKEN=...   # and reads and writes pull requests
 LANGFUSE_SECRET_KEY=sk-lf-...
 LANGFUSE_PUBLIC_KEY=pk-lf-...
 LANGFUSE_BASE_URL=https://cloud.langfuse.com
 ```
 
 A variable set in the shell wins over `.env`, and `--model` / `--base-url` win
-over both (`prdetect/settings.py`).
+over both (`prdetect/settings.py`). `fetch` and `comment` take `--platform` to
+override `PLATFORM`, and `--workspace` for the Bitbucket workspace or GitHub
+owner. On GitHub the comment is written in the pull request's conversation.
 
 ## Pipeline
 
@@ -98,7 +102,9 @@ or one out of scope, is neutral: it counts neither for nor against.
 |---|---|
 | `prdetect/paths.py` | where data, runs and reports live |
 | `prdetect/cases.py` | `Case`, `Label`, `Prediction`, `Span`; reading and writing cases and predictions |
-| `prdetect/bitbucket/` | `client.py` read-only Bitbucket API; `fetch.py` a pull request into a case |
+| `prdetect/bitbucket/` | `client.py` the Bitbucket API; `fetch.py` a pull request into a case; `comment.py` the findings table |
+| `prdetect/github/` | `client.py` the GitHub API, returning pull requests and comments in the Bitbucket client's shape |
+| `prdetect/platforms.py` | `--platform`: which of the two clients a command uses |
 | `prdetect/detect/` | `prompt` `pack` `facts` `contract` `ollama` `scope` `anchor` `continuation` `agent` `verify` `rules` `dedupe` |
 | `prdetect/scoring/` | `families` `matching` `metrics` |
 | `prdetect/cli/` | one module per stage; `runs.py` is what they share |

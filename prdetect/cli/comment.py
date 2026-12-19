@@ -1,20 +1,22 @@
-"""Write a run's findings under its pull requests on Bitbucket, one table comment each.
+"""Write a run's findings under its pull requests on Bitbucket or GitHub, one table comment each.
 
     python -m prdetect.cli.comment --run <publish-run>           # preview only
     python -m prdetect.cli.comment --run <publish-run> --post    # create or update the comments
+    python -m prdetect.cli.comment --run <publish-run> --post --platform github
 
 Without `--post` nothing leaves this machine: each comment is written to
 `runs/<run>/comments/PR-<id>.md` to be read first. With `--post`, every pull
 request gets one general comment -- its findings as a table of severity, kind,
 file:line and title, or "Bulgu yok" when there are none -- and a pull request
-that already has one from an earlier run has it updated in place.
+that already has one from an earlier run has it updated in place. The platform
+must be the one the run's cases were fetched from.
 
 "Bulgu yok" is written only by a complete run. When a model call or a
 verification failed, a pull request without findings may just not have been
 answered: it gets no comment, and an old one is left as it is.
 
 A pull request whose source branch has moved since it was fetched is skipped:
-its line numbers would point at other code. A pull request Bitbucket fails to
+its line numbers would point at other code. A pull request the platform fails to
 answer for is recorded as an error and the rest go on; a refused token stops the
 command. Running it again is always safe: a comment already there is updated or
 left as it is, never added twice. Every action is recorded, as it happens, in
@@ -30,17 +32,16 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Sequence
 
-from prdetect import paths
+from prdetect import paths, platforms
 from prdetect.bitbucket import comment
-from prdetect.bitbucket.client import DEFAULT_WORKSPACE, Bitbucket, BitbucketError
 from prdetect.cli import runs
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Write a run's findings under its pull requests on Bitbucket.")
+    parser = argparse.ArgumentParser(description="Write a run's findings under its pull requests.")
     parser.add_argument("--run", required=True, help="a run whose predictions.jsonl is published, normally publish")
-    parser.add_argument("--post", action="store_true", help="write to Bitbucket; without it only previews are written")
-    parser.add_argument("--workspace", default=DEFAULT_WORKSPACE)
+    parser.add_argument("--post", action="store_true", help="write to the platform; without it only previews are written")
+    platforms.add_arguments(parser)
     parser.add_argument("--case", action="append", default=[], help="only these cases, e.g. PR-7 (repeatable)")
     parser.add_argument("--out", type=Path, default=paths.RUNS)
     parser.add_argument("--quiet", action="store_true")
@@ -61,7 +62,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     # A failed call leaves some pull request unanswered, and its silence is not "no findings".
     complete = (manifest.get("complete", True) and not manifest.get("call_failures")
                 and not manifest.get("errors"))
-    client = Bitbucket.from_env() if args.post else None
+    client = platforms.client(args.platform) if args.post else None
+    args.workspace = args.workspace or platforms.owner(args.platform)
     previews = run_dir / "comments"
     previews.mkdir(parents=True, exist_ok=True)
     log: list[dict] = []
@@ -95,7 +97,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     else:
                         action, comment_id = comment.upsert(client, args.workspace, repo, pull_id, raw)
                         row |= {"action": action, "comment_id": comment_id}
-                except BitbucketError as error:
+                except platforms.ERRORS as error:
                     if error.status in (401, 403):
                         raise
                     row |= {"action": "error", "error": str(error)}
