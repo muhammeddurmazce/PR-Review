@@ -5,7 +5,7 @@
     BITBUCKET_CLOUD_EMAIL       the Bitbucket account's email
     BITBUCKET_CLOUD_API_TOKEN   a Bitbucket API token
     GITHUB_TOKEN                a GitHub token: Contents read, Pull requests read and write
-    PLATFORM                    bitbucket (the default) or github, when no --platform is given
+    PLATFORM                    github (the default) or bitbucket, when no --platform is given
     LANGFUSE_SECRET_KEY         Langfuse Cloud secret key (sk-lf-...)
     LANGFUSE_PUBLIC_KEY         Langfuse Cloud public key (pk-lf-...)
     LANGFUSE_BASE_URL           Langfuse Cloud base URL (e.g. https://cloud.langfuse.com)

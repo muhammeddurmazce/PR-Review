@@ -206,12 +206,12 @@ def test_the_token_is_required(tmp_path, monkeypatch):
     assert GitHub.from_env(tmp_path / ".env", cache_dir=None).cache_dir is None
 
 
-def test_the_platform_comes_from_the_environment_and_defaults_to_bitbucket(monkeypatch, tmp_path):
+def test_the_platform_comes_from_the_environment_and_defaults_to_github(monkeypatch, tmp_path):
     monkeypatch.setattr(platforms.settings.paths, "ENV_FILE", tmp_path / ".env")
     monkeypatch.delenv("PLATFORM", raising=False)
-    assert platforms.default() == "bitbucket"
-    monkeypatch.setenv("PLATFORM", "GitHub")
     assert platforms.default() == "github" and platforms.owner("github") == "muhammeddurmazce"
+    monkeypatch.setenv("PLATFORM", "Bitbucket")
+    assert platforms.default() == "bitbucket"
     monkeypatch.setenv("PLATFORM", "gitlab")
     with pytest.raises(SystemExit, match="expected one of"):
         platforms.default()

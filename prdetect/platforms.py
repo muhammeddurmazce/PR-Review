@@ -2,7 +2,7 @@
 
 Both clients take the same calls and return pull requests and comments in the
 same shape, so a command only picks one. `--platform` picks it; without the
-flag, `PLATFORM` in the environment or `.env` does; without either, Bitbucket.
+flag, `PLATFORM` in the environment or `.env` does; without either, GitHub.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ STATES = ("OPEN", "MERGED", "DECLINED", "SUPERSEDED")
 
 
 def default() -> str:
-    name = (settings.get(PLATFORM) or "bitbucket").strip().lower()
+    name = (settings.get(PLATFORM) or "github").strip().lower()
     if name not in NAMES:
         raise SystemExit(f"{PLATFORM}={name}: expected one of {', '.join(NAMES)}")
     return name
@@ -35,6 +35,6 @@ def client(platform: str) -> Bitbucket | GitHub:
 def add_arguments(parser) -> None:
     """`--platform` and `--workspace`, as every command that reaches a repository takes them."""
     parser.add_argument("--platform", choices=NAMES, default=default(),
-                        help=f"where the pull requests are; defaults to {PLATFORM} in .env, else bitbucket")
+                        help=f"where the pull requests are; defaults to {PLATFORM} in .env, else github")
     parser.add_argument("--workspace", help="the Bitbucket workspace or GitHub owner; "
                                             f"defaults to {DEFAULT_WORKSPACE} or {DEFAULT_OWNER}")

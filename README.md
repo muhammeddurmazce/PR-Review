@@ -23,7 +23,7 @@ LangChain and LangGraph runs:
 ```
 SERVER_URL=https://...          # the Ollama server, e.g. an ngrok tunnel
 LLM_MODEL=qwen3.8:27b
-PLATFORM=github                 # or bitbucket, the default
+PLATFORM=github                 # the default; or bitbucket
 GITHUB_TOKEN=github_pat_...     # fine-grained: Contents read, Pull requests read and write
 BITBUCKET_CLOUD_EMAIL=...       # for Bitbucket: an API token that reads repositories
 BITBUCKET_CLOUD_API_TOKEN=...   # and reads and writes pull requests
