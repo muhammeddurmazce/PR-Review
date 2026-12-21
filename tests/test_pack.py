@@ -8,7 +8,7 @@ import pytest
 
 from prdetect.cases import is_code
 from prdetect.detect import facts, pack
-from tests.repositories import NARROW, REPOSITORIES, WIDE, case, cases
+from tests.repositories import NARROW, REPOSITORIES, WIDE, case, cases, labelled_cases
 
 # A pull request that deletes lines, and one whose facts block speaks.
 DELETES = (WIDE, "PR-28")
@@ -85,9 +85,10 @@ def test_a_pack_is_empty_only_when_the_change_touches_no_code(repo):
 
 def test_clean_and_defective_packs_are_about_the_same_size(repo):
     """Length must not give the verdict away."""
+    labelled = labelled_cases(repo)
     packs = _packs(repo)
-    defective = [packs[c.case_id].shown_lines for c in cases(repo) if c.is_defective]
-    clean = [packs[c.case_id].shown_lines for c in cases(repo) if not c.is_defective]
+    defective = [packs[c.case_id].shown_lines for c in labelled if c.is_defective]
+    clean = [packs[c.case_id].shown_lines for c in labelled if not c.is_defective]
     assert 0.5 < median(defective) / median(clean) < 2.0
 
 
@@ -143,7 +144,7 @@ def test_deleted_lines_are_printed_only_when_asked():
 
 def test_the_excerpt_carries_the_detectors_line_numbers(repo):
     checked = 0
-    for item in cases(repo):
+    for item in labelled_cases(repo):
         for label in item.labels:
             numbers = [int(row[:5]) for row in pack.excerpt(item, label.span.file, label.span.start_line)
                        if row[:5].strip()]
@@ -166,7 +167,7 @@ def test_the_excerpt_shows_the_same_deletions_as_the_pack():
 
 
 def test_facts_are_silent_unless_they_have_something_to_say():
-    speaking = [item for item in cases(WIDE) if facts.collect(item)]
+    speaking = [item for item in labelled_cases(WIDE) if facts.collect(item)]
     assert [item.case_id for item in speaking] == ["PR-20", "PR-81"]
     assert all(item.is_defective for item in speaking)
 

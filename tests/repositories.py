@@ -1,9 +1,10 @@
-"""The two labelled repositories the tests read, as fetched from Bitbucket.
+"""The two labelled repositories the tests read, as fetched from Bitbucket or GitHub.
 
     python -m prdetect.cli.fetch --repo dar_olcum_reposu
     python -m prdetect.cli.fetch --repo genis_olcum_reposu
 
 A test that needs one skips, naming that command, when it has not been fetched.
+A test of the labels also skips when it was fetched without its answer key.
 """
 from __future__ import annotations
 
@@ -26,6 +27,14 @@ def cases(repo: str) -> list[Case]:
     if repo not in _loaded:
         _loaded[repo] = load_cases(path)
     return _loaded[repo]
+
+
+def labelled_cases(repo: str) -> list[Case]:
+    """`cases`, for a test that reads the labels: it skips when none were fetched."""
+    loaded = cases(repo)
+    if not any(item.labelled for item in loaded):
+        pytest.skip(f"{repo} was fetched without labels: {paths.answer_key_file(repo)} is missing")
+    return loaded
 
 
 def case(repo: str, case_id: str | None = None) -> Case:

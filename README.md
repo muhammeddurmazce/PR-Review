@@ -16,6 +16,9 @@ uv venv --python 3.11 venv
 uv pip install --python venv/bin/python -r requirements.txt
 ```
 
+Without uv, `python3 -m venv venv` and `venv/bin/pip install -r requirements.txt`
+do the same; Python 3.12 works too.
+
 `.env` at the project root holds the model server, the credentials of the
 platform the pull requests are on, and optional Langfuse Cloud keys for tracing
 LangChain and LangGraph runs:
@@ -31,6 +34,10 @@ LANGFUSE_SECRET_KEY=sk-lf-...
 LANGFUSE_PUBLIC_KEY=pk-lf-...
 LANGFUSE_BASE_URL=https://cloud.langfuse.com
 ```
+
+Tracing sends every call's prompt, and so the code under review, to Langfuse
+Cloud: leave the keys unset, or pass `--no-langfuse`, where the code may not
+leave this machine and the model server.
 
 A variable set in the shell wins over `.env`, and `--model` / `--base-url` win
 over both (`prdetect/settings.py`). `fetch` and `comment` take `--platform` to
@@ -71,6 +78,11 @@ Severity (HIGH, MEDIUM, LOW) belongs to the kind of defect and is read from
 `prdetect/severity.py` after publishing: HIGH is a hole someone can use or a loss
 of data, money or integrity, MEDIUM is wrong behaviour at run time, LOW is
 maintainability and tests. It does not change what the model is asked.
+
+`python -m prdetect.cli.pipeline --repo <repo> --run-id <id>` runs detect through
+publish in one command, naming the stages `<id>-detect`, `<id>-cont`,
+`<id>-named`, `<id>-located`, `<id>-rules` and `<id>`, and writes their reports;
+`fetch` and `comment` stay separate.
 
 `detect --dry-run` writes the prompts without a server; `--stub silent` runs the
 pipeline with a model that finds nothing. A run whose calls partly failed exits

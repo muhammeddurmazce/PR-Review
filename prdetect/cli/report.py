@@ -6,7 +6,7 @@ writes `reports/<repo>/<run>.json`: every pull request the run reviewed, every
 finding it published -- file, line, kind, title, confidence -- and, when the
 repository has an answer key, the label each finding was assigned to and the
 labels no finding reached. `report_txt` prints it as text. Nothing is sent to
-Bitbucket.
+Bitbucket or GitHub.
 
 A finding is assigned to a label the way the scorer assigns it: one-to-one, the
 closest admissible pair first, in the right file within `--tolerance` lines.
