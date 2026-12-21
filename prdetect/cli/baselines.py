@@ -190,6 +190,14 @@ def case_to_vaka_map(repo_slug: str, cases: Sequence[Case]) -> dict[str, str]:
         else:
             missing.append(case)
 
+    # A zincir pull request fetched from GitHub carries no corpus id, but its branch is `pr/<vaka_kimligi>`.
+    if repo_slug.startswith("zincir"):
+        for case in list(missing):
+            branch = case.pull_request.get("source_branch") or ""
+            if branch.startswith("pr/"):
+                mapping[case.case_id] = branch.removeprefix("pr/")
+                missing.remove(case)
+
     if not missing:
         return mapping
 

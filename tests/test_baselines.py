@@ -158,3 +158,17 @@ def test_cli_import_static_end_to_end(tmp_path: Path) -> None:
     assert len(rows) == 1
     assert rows[0]["case_id"] == "PR-2"
     assert rows[0]["type"] == "unused_symbol"
+
+
+def test_a_zincir_case_fetched_from_github_maps_to_its_corpus_id_by_branch() -> None:
+    from prdetect.cases import Case
+
+    def case(case_id: str, pull_request: dict) -> Case:
+        return Case(case_id=case_id, pr_title="t", pr_description="", changed_files=(),
+                    deleted_files=(), added_lines={}, head_files={}, context_files={}, diff="",
+                    pull_request=pull_request)
+
+    fetched = case("PR-2", {"id": 2, "source_branch": "pr/replay-01-kusurlu"})
+    loaded = case("PR-3", {"id": 3, "vaka_kimligi": "dlq-01-temiz"})
+    assert baselines.case_to_vaka_map("zincir_dev", [fetched, loaded]) == {
+        "PR-2": "replay-01-kusurlu", "PR-3": "dlq-01-temiz"}
