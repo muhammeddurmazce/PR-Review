@@ -1,0 +1,86 @@
+# Reviews a pull request with prdetect and writes its findings as one comment.
+#
+# Copy to .github/workflows/prdetect.yml on the default branch of the repository
+# under review. It runs when a pull request is opened, pushed to or reopened, and
+# by hand for one pull request (Actions > prdetect > Run workflow). Pull requests
+# already open are not reviewed until one of those happens.
+#
+# The repository needs:
+#   secret   SERVER_URL   the Ollama server, e.g. the ngrok tunnel to Colab
+#   variable LLM_MODEL    the Ollama model tag; qwen3.8:27b when unset
+#
+# The pull request's code is never checked out or run: prdetect reads it through
+# the API. That is why pull_request_target, whose token can write the comment,
+# is safe here. The model is only ever the Ollama server at SERVER_URL, and
+# Langfuse tracing is off, so the code goes nowhere else.
+name: prdetect
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      pull:
+        description: Pull request number
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# One review per pull request at a time; a newer push cancels the older review.
+concurrency:
+  group: prdetect-${{ github.event.pull_request.number || inputs.pull }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    # One pull request took about 2 minutes; the model calls time out at 5 (detect)
+    # and 10 (verify) minutes each.
+    timeout-minutes: 60
+    env:
+      PULL: ${{ github.event.pull_request.number || inputs.pull }}
+      OWNER: ${{ github.repository_owner }}
+      REPO: ${{ github.event.repository.name }}
+      PLATFORM: github
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SERVER_URL: ${{ secrets.SERVER_URL }}
+      LLM_MODEL: ${{ vars.LLM_MODEL || 'qwen3.8:27b' }}
+    steps:
+      - name: Check out prdetect
+        uses: actions/checkout@v7
+        with:
+          repository: muhammeddurmazce/PR-Review
+          ref: master  # pin to a commit when copying
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: Check the model server
+        run: |
+          if [ -z "$SERVER_URL" ]; then echo "::error::the SERVER_URL secret is not set"; exit 1; fi
+          curl -fsS --max-time 30 "$SERVER_URL/api/version" | grep -q '"version"' \
+            || { echo "::error::the model server does not answer: is the Colab tunnel up?"; exit 1; }
+
+      - name: Fetch the pull request
+        run: python -m prdetect.cli.fetch --repo "$REPO" --workspace "$OWNER" --pull "$PULL" --out cases.jsonl
+
+      - name: Review
+        run: python -m prdetect.cli.pipeline --repo "$REPO" --cases cases.jsonl --run-id "pr-$PULL" --no-langfuse
+
+      - name: Comment
+        run: python -m prdetect.cli.comment --run "pr-$PULL" --workspace "$OWNER" --post
+
+      - name: Summary
+        if: always()
+        run: |
+          report="reports/$REPO/pr-$PULL.txt"
+          if [ -f "$report" ]; then { echo '```'; cat "$report"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi

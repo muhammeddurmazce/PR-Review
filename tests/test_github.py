@@ -215,3 +215,18 @@ def test_the_platform_comes_from_the_environment_and_defaults_to_github(monkeypa
     monkeypatch.setenv("PLATFORM", "gitlab")
     with pytest.raises(SystemExit, match="expected one of"):
         platforms.default()
+
+
+def test_fetch_with_pull_reads_only_that_pull_request_and_keeps_the_full_cases_file(github, tmp_path, monkeypatch):
+    from prdetect.cli import fetch
+    monkeypatch.setattr(fetch.platforms, "client", lambda platform: github)
+    monkeypatch.setattr(fetch.paths, "CASES", tmp_path / "cases")
+    full = fetch.paths.cases_file("r")
+    full.parent.mkdir()
+    full.write_text("every pull request\n")
+    assert fetch.main(["--repo", "r", "--platform", "github", "--workspace", "o",
+                       "--pull", "3", "--pull", "3", "--answer-key", str(tmp_path / "none.json")]) == 0
+    assert full.read_text() == "every pull request\n"
+    rows = [json.loads(line) for line in (tmp_path / "cases" / "r.PR-3.jsonl").read_text().splitlines()]
+    assert [row["case_id"] for row in rows] == ["PR-3"] and rows[0]["head_commit"] == HEAD
+    assert not any(r[1].startswith("/repos/o/r/pulls?") for r in FakeGitHub.requests), "the list is not read"

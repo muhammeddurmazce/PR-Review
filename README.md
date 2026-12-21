@@ -58,7 +58,7 @@ python -m prdetect.cli.comment --run g --post     # writes them under the pull r
 
 | Stage | What it does |
 |---|---|
-| `fetch` | Every open pull request becomes a case in `data/cases/<repo>.jsonl`: title, description, diff, the changed files and the rest of the repository at the source commit. Labels come from `data/answer_keys/<repo>.json` when it exists. Downloads are cached in `data/cache/`. |
+| `fetch` | Every open pull request becomes a case in `data/cases/<repo>.jsonl`: title, description, diff, the changed files and the rest of the repository at the source commit. Labels come from `data/answer_keys/<repo>.json` when it exists. Downloads are cached in `data/cache/`. `--pull N` reads only that pull request, into `data/cases/<repo>.PR-N.jsonl`; later stages take it with `--cases`. |
 | `detect` | One model call per pull request. The model sees the changed source files whole, with real line numbers, `+` on added lines, deleted lines where they were, and a few counted facts about the names the change defines. It answers in a constrained JSON schema: file, line, kind, title, confidence, and the quoted line. At most 6 claims per pull request; claims on unchanged files are dropped; a quote that is not in what the model was shown drops the claim, and a quote found on another line corrects its number. |
 | `continue_review` | Where the first read made a claim but left changed files without one, the same pack is sent again naming what is recorded and what is left. |
 | `verify` | Each claim is checked in a fresh context by a verifier with read-only tools over the repository (read a file now or before the change, find a definition or its uses, search). Its cited lines are checked mechanically. Run twice: once with the claim's catalogue name, once (`--judge-location`) with only its sentence. |
@@ -76,6 +76,24 @@ maintainability and tests. It does not change what the model is asked.
 pipeline with a model that finds nothing. A run whose calls partly failed exits
 1; the same command with `--resume` asks only for what is missing (also on
 `verify`).
+
+## GitHub Actions
+
+`actions/prdetect.yml` reviews a pull request when it is opened, pushed to or
+reopened, and writes the comment. Copy it to `.github/workflows/` on the default
+branch of the repository under review, pinning its checkout of this repository
+to a commit, and give that repository:
+
+- the secret `SERVER_URL`, the Ollama server (the tunnel must be up while it runs);
+- optionally the variable `LLM_MODEL`, else `qwen3.8:27b`.
+
+It runs on GitHub's runner: `fetch --pull`, `pipeline`, then `comment --post`,
+with the workflow's own `GITHUB_TOKEN` (contents read, pull requests write), so
+the comment is written by `github-actions[bot]`. The pull request's code is read
+through the API, never checked out or run, and Langfuse is off. One review per
+pull request runs at a time; a newer push cancels the older one. Pull requests
+already open are reviewed only when one of those events happens, or by hand from
+the Actions tab with a pull request number.
 
 ## Runs
 
@@ -108,6 +126,7 @@ or one out of scope, is neutral: it counts neither for nor against.
 | `prdetect/detect/` | `prompt` `pack` `facts` `contract` `ollama` `scope` `anchor` `continuation` `agent` `verify` `rules` `dedupe` |
 | `prdetect/scoring/` | `families` `matching` `metrics` |
 | `prdetect/cli/` | one module per stage; `runs.py` is what they share |
+| `actions/prdetect.yml` | the GitHub Actions workflow, to copy into the repository under review |
 | `tests/` | `python -m pytest` |
 | `data/` | `answer_keys/` labels, `cases/` fetched pull requests, `cache/` downloads; none of it is committed |
 

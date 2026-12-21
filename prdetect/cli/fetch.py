@@ -2,10 +2,16 @@
 
     python -m prdetect.cli.fetch --repo genis_olcum_reposu
     python -m prdetect.cli.fetch --repo genis_olcum_reposu --platform github
+    python -m prdetect.cli.fetch --repo genis_olcum_reposu --pull 7
 
 writes `data/cases/<repo>.jsonl`, the file every later stage reads. Labels come
 from `data/answer_keys/<repo>.json` when it exists. Nothing is written to the
 repository.
+
+`--pull` reads only the pull requests it names, whatever their state, and writes
+them to `data/cases/<repo>.PR-<id>.jsonl` unless `--out` is given, so the file
+holding every pull request is not replaced by a few. Later stages read it with
+`--cases`.
 """
 from __future__ import annotations
 
@@ -25,6 +31,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     platforms.add_arguments(parser)
     parser.add_argument("--state", default="OPEN", choices=platforms.STATES,
                         help="GitHub has no SUPERSEDED; its MERGED and DECLINED are closed pull requests")
+    parser.add_argument("--pull", type=int, action="append", default=[],
+                        help="only this pull request, by number (repeatable); --state is not consulted")
     parser.add_argument("--answer-key", type=Path, help="defaults to data/answer_keys/<repo>.json")
     parser.add_argument("--out", type=Path, help="defaults to data/cases/<repo>.jsonl")
     args = parser.parse_args(argv)
@@ -32,12 +40,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     client = platforms.client(args.platform)
     args.workspace = args.workspace or platforms.owner(args.platform)
     answer_key = load_answer_key(args.answer_key or paths.answer_key_file(args.repo))
-    pulls = client.pull_requests(args.workspace, args.repo, args.state)
-    if not pulls:
-        raise SystemExit(f"{args.workspace}/{args.repo}: no {args.state} pull requests")
-    unknown = sorted(set(answer_key) - {str(pull["id"]) for pull in pulls}, key=int)
-    if unknown:
-        print(f"note: the answer key names PRs that are not {args.state}: {', '.join(unknown)}", file=sys.stderr)
+    if args.pull:
+        pulls = [client.pull_request(args.workspace, args.repo, pull_id) for pull_id in dict.fromkeys(args.pull)]
+    else:
+        pulls = client.pull_requests(args.workspace, args.repo, args.state)
+        if not pulls:
+            raise SystemExit(f"{args.workspace}/{args.repo}: no {args.state} pull requests")
+        unknown = sorted(set(answer_key) - {str(pull["id"]) for pull in pulls}, key=int)
+        if unknown:
+            print(f"note: the answer key names PRs that are not {args.state}: {', '.join(unknown)}", file=sys.stderr)
 
     rows = []
     for pull in pulls:
@@ -48,6 +59,8 @@ def main(argv: Sequence[str] | None = None) -> int:
               f"{len(rows[-1]['context_files'])} context, {len(rows[-1]['findings'])} labels", file=sys.stderr)
 
     out = args.out or paths.cases_file(args.repo)
+    if args.pull and not args.out:
+        out = out.with_suffix("".join(f".PR-{pull['id']}" for pull in pulls) + out.suffix)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8", newline="\n") as handle:
         for row in rows:
