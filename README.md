@@ -19,9 +19,8 @@ uv pip install --python venv/bin/python -r requirements.txt
 Without uv, `python3 -m venv venv` and `venv/bin/pip install -r requirements.txt`
 do the same; Python 3.12 works too.
 
-`.env` at the project root holds the model server, the credentials of the
-platform the pull requests are on, and optional Langfuse Cloud keys for tracing
-LangChain and LangGraph runs:
+`.env` at the project root holds the model server and the credentials of the
+platform the pull requests are on:
 
 ```
 SERVER_URL=https://...          # the Ollama server, e.g. an ngrok tunnel
@@ -30,14 +29,7 @@ PLATFORM=github                 # the default; or bitbucket
 GITHUB_TOKEN=github_pat_...     # fine-grained: Contents read, Pull requests read and write
 BITBUCKET_CLOUD_EMAIL=...       # for Bitbucket: an API token that reads repositories
 BITBUCKET_CLOUD_API_TOKEN=...   # and reads and writes pull requests
-LANGFUSE_SECRET_KEY=sk-lf-...
-LANGFUSE_PUBLIC_KEY=pk-lf-...
-LANGFUSE_BASE_URL=https://cloud.langfuse.com
 ```
-
-Tracing sends every call's prompt, and so the code under review, to Langfuse
-Cloud: leave the keys unset, or pass `--no-langfuse`, where the code may not
-leave this machine and the model server.
 
 A variable set in the shell wins over `.env`, and `--model` / `--base-url` win
 over both (`prdetect/settings.py`). `fetch` and `comment` take `--platform` to
@@ -102,8 +94,8 @@ to a commit, and give that repository:
 It runs on GitHub's runner: `fetch --pull`, `pipeline`, then `comment --post`,
 with the workflow's own `GITHUB_TOKEN` (contents read, pull requests write), so
 the comment is written by `github-actions[bot]`. The pull request's code is read
-through the API, never checked out or run, and Langfuse is off. One review per
-pull request runs at a time; a newer push cancels the older one. Pull requests
+through the API, never checked out or run. One review per pull request runs at a
+time; a newer push cancels the older one. Pull requests
 already open are reviewed only when one of those events happens, or by hand from
 the Actions tab with a pull request number.
 

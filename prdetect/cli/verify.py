@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 from typing import Sequence
 
-from prdetect import observability, paths, settings
+from prdetect import paths, settings
 from prdetect.cli import runs
 from prdetect.detect import agent, dedupe, ollama, pack, prompt, verify
 
@@ -48,8 +48,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--resume", action="store_true", help="reuse the verdicts already written for this run id")
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--out", type=Path, default=paths.RUNS)
-    parser.add_argument("--langfuse", action=argparse.BooleanOptionalAction, default=True,
-                        help="trace model and tool calls with Langfuse when keys are set in .env")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
     if not args.model:
@@ -74,10 +72,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         done = {_key(row): row for row in runs.read_rows(run_dir / "verdicts.jsonl")}
     workspaces: dict[str, agent.Workspace] = {}
     verdicts = []
-    repo = manifest.get("repository", "")
-    stage_label = "verify-located" if args.judge_location else "verify-named"
-    langfuse_enabled = bool(args.langfuse) and observability.is_configured()
-    session_id = f"{repo}:{args.run_id}"
     with (run_dir / "verdicts.jsonl").open("a" if done else "w", encoding="utf-8", newline="\n") as log:
         for index, claim in enumerate(claims, start=1):
             stored = done.get(_key(claim))
@@ -91,51 +85,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             rows = pack.excerpt(case, claim["file"], claim["line"], args.radius, with_deletions=True)
             question = verify.user_message_located if args.judge_location else verify.user_message
             user = question(claim, definitions.get(claim["type"], ""), rows)
-            trace_name = f"{stage_label}:{claim['case_id']}:{claim['file']}:{claim['line']}"
-            trace_tags = [
-                f"repo:{repo}",
-                f"stage:{stage_label}",
-                f"model:{client.name}",
-                f"type:{claim['type']}",
-            ]
-            trace_meta = {
-                "repository": repo,
-                "run_id": args.run_id,
-                "verified_run": source.name,
-                "stage": stage_label,
-                "question": "located" if args.judge_location else "named",
-                "case_id": claim["case_id"],
-                "file": claim["file"],
-                "line": claim["line"],
-                "type": claim["type"],
-                "title": claim.get("message", ""),
-            }
-            lc_config = observability.build_config(
-                run_name=trace_name,
-                session_id=session_id,
-                tags=trace_tags,
-                metadata=trace_meta,
-                enabled=langfuse_enabled,
-            )
             started = time.monotonic()
-            with observability.trace_attributes(
-                trace_name=trace_name,
-                session_id=session_id,
-                tags=trace_tags,
-                metadata=trace_meta,
-                enabled=langfuse_enabled,
-            ):
-                text, transcript, calls = agent.review(
-                    client.chat,
-                    verify.SYSTEM,
-                    user,
-                    workspace,
-                    verify.SCHEMA,
-                    args.max_tool_calls,
-                    guide=verify.GUIDE,
-                    final_ask=verify.FINAL_ASK,
-                    config=lc_config,
-                )
+            text, transcript, calls = agent.review(client.chat, verify.SYSTEM, user, workspace, verify.SCHEMA,
+                                                   args.max_tool_calls, guide=verify.GUIDE,
+                                                   final_ask=verify.FINAL_ASK)
             duration_ms = round((time.monotonic() - started) * 1000)
             answer = verify.parse(text)
             settled = verify.settle(answer, workspace)
@@ -153,7 +106,6 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"[{index}/{len(claims)}] {claim['case_id']}:{claim['line']} {claim['type']} -> "
                       f"{answer['verdict']} / {settled} ({calls} calls)", file=sys.stderr, flush=True)
 
-    observability.flush(enabled=langfuse_enabled)
     established = [claim for claim, row in zip(claims, verdicts) if row["verdict"] == "established"]
     kept = dedupe.one_per_site(established)
     runs.write_rows(run_dir / "predictions.jsonl", kept)

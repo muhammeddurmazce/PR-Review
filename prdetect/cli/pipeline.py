@@ -55,7 +55,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, help="first N pull requests only")
     parser.add_argument("--out", type=Path, default=paths.RUNS)
     parser.add_argument("--reports-out", type=Path, default=paths.REPORTS)
-    parser.add_argument("--langfuse", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
@@ -67,8 +66,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     rules_id = f"{base_id}-rules"
 
     common_llm = ["--model", str(args.model), "--base-url", str(args.base_url), "--out", str(args.out)]
-    if not args.langfuse:
-        common_llm.append("--no-langfuse")
     if args.quiet:
         common_llm.append("--quiet")
 

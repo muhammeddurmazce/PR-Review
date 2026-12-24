@@ -22,7 +22,6 @@ from langchain_core.messages import (
     SystemMessage,
     ToolMessage,
 )
-from langchain_core.runnables import RunnableConfig
 from langchain_ollama import ChatOllama
 
 from prdetect.detect import contract
@@ -53,7 +52,6 @@ class Client(Protocol):
         system: str,
         user: str,
         schema: dict,
-        config: RunnableConfig | None = None,
     ) -> Response: ...
 
 
@@ -231,7 +229,6 @@ class OllamaClient:
         system: str,
         user: str,
         schema: dict,
-        config: RunnableConfig | None = None,
     ) -> Response:
         llm = self.chat_model(schema=schema)
         messages = [SystemMessage(content=system), HumanMessage(content=user)]
@@ -239,7 +236,7 @@ class OllamaClient:
         for attempt in range(self.retries + 1):
             started = time.monotonic()
             try:
-                ai_msg = llm.invoke(messages, config=config)
+                ai_msg = llm.invoke(messages)
             except ollama_sdk.ResponseError as error:
                 last = f"HTTPError {error.status_code}: {str(error)[:500]}"
                 if attempt < self.retries:
@@ -286,7 +283,6 @@ class OllamaClient:
         schema: dict | None = None,
         temperature: float | None = None,
         seed: int | None = None,
-        config: RunnableConfig | None = None,
     ) -> dict[str, Any]:
         """One turn of a conversation via `ChatOllama`, with tools offered or a schema imposed."""
         llm: Any = self.chat_model(schema=schema, temperature=temperature, seed=seed)
@@ -296,7 +292,7 @@ class OllamaClient:
         last = ""
         for attempt in range(self.retries + 1):
             try:
-                ai_msg: AIMessage = llm.invoke(lc_messages, config=config)
+                ai_msg: AIMessage = llm.invoke(lc_messages)
             except ollama_sdk.ResponseError as error:
                 body = str(error)[:500]
                 last = f"HTTPError {error.status_code}: {body}"
@@ -385,7 +381,6 @@ class SilentStub:
         system: str,
         user: str,
         schema: dict,
-        config: RunnableConfig | None = None,
     ) -> Response:
         return Response(text=contract.render([]))
 

@@ -16,7 +16,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Sequence
 
-from prdetect import observability, paths, settings
+from prdetect import paths, settings
 from prdetect.cli import runs
 from prdetect.detect import anchor, contract, continuation, ollama, pack, prompt, scope
 
@@ -42,8 +42,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="write the prompts and stop")
     parser.add_argument("--run-id", help="defaults to <run>-cont")
     parser.add_argument("--out", type=Path, default=paths.RUNS)
-    parser.add_argument("--langfuse", action=argparse.BooleanOptionalAction, default=True,
-                        help="trace model calls with Langfuse when keys are set in .env")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
@@ -71,13 +69,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     run_dir = args.out / (args.run_id or f"{source.name}-cont")
     run_dir.mkdir(parents=True, exist_ok=True)
     schema = contract.response_schema(prompt.types())
-    repo = manifest.get("repository", "")
-    langfuse_enabled = (
-        detector is not None
-        and bool(args.langfuse)
-        and observability.is_configured()
-    )
-    session_id = f"{repo}:{run_dir.name}"
 
     added, added_anchored, trace, responses = [], [], [], []
     counts: dict[str, int] = defaultdict(int)
@@ -97,32 +88,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if detector is None:
             trace.append({"case_id": case_id, "remaining": remaining, "user": user})
             continue
-        trace_name = f"continue:{case_id}"
-        trace_tags = [f"repo:{repo}", "stage:continue", f"model:{detector.name}"]
-        trace_meta = {
-            "repository": repo,
-            "run_id": run_dir.name,
-            "continued_run": source.name,
-            "stage": "continue",
-            "case_id": case_id,
-            "remaining_files": list(remaining),
-            "prompt_digest": prompt.digest(),
-        }
-        lc_config = observability.build_config(
-            run_name=trace_name,
-            session_id=session_id,
-            tags=trace_tags,
-            metadata=trace_meta,
-            enabled=langfuse_enabled,
-        )
-        with observability.trace_attributes(
-            trace_name=trace_name,
-            session_id=session_id,
-            tags=trace_tags,
-            metadata=trace_meta,
-            enabled=langfuse_enabled,
-        ):
-            response = detector.complete(item.system, user, schema, config=lc_config)
+        response = detector.complete(item.system, user, schema)
         responses.append({"case_id": case_id, "files": remaining, "text": response.text,
                           "error": response.error, "prompt_tokens": response.prompt_tokens,
                           "completion_tokens": response.completion_tokens,
@@ -151,7 +117,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"[{counts['calls']}] {case_id} {remaining}: {len(reports)} raw, {len(kept)} kept"
                   + (f"  ERROR {response.error}" if response.error else ""), file=sys.stderr, flush=True)
 
-    observability.flush(enabled=langfuse_enabled)
     runs.write_rows(run_dir / "predictions.jsonl", claims + added)
     runs.write_rows(run_dir / "predictions.anchored.jsonl", anchored_source + added_anchored)
     runs.write_rows(run_dir / "continuation.jsonl", trace)

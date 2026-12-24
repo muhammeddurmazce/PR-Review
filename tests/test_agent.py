@@ -4,7 +4,8 @@ from __future__ import annotations
 import json
 
 from prdetect.cases import Case
-from prdetect.detect import agent, contract
+from prdetect.detect import agent, contract, ollama, verify
+from tests.test_ollama import FakeOllama, serve
 
 HEAD = {"app.py": "def pay(amount):\n    return charge(amount)\n",
         "lib.py": "def charge(total):\n    return total\n\nLIMIT = 3\n"}
@@ -73,3 +74,69 @@ def test_the_budget_stops_a_reviewer_that_never_stops_looking():
     _, _, calls = agent.review(chat, "s", "u", agent.Workspace(small_case()), {"type": "object"},
                                max_calls=3, guide="", final_ask="answer")
     assert calls == 3
+
+
+def test_the_verifier_loop_calls_a_tool_and_answers_through_the_ollama_client():
+    class ToolThenAnswerOllama(FakeOllama):
+        turn = 0
+
+        def do_POST(self) -> None:
+            ToolThenAnswerOllama.turn += 1
+            _ = self.rfile.read(int(self.headers["Content-Length"]))
+            if ToolThenAnswerOllama.turn == 1:
+                self._send({
+                    "message": {
+                        "role": "assistant",
+                        "content": "",
+                        "tool_calls": [
+                            {"function": {"name": "find_definition", "arguments": {"name": "charge"}}}
+                        ],
+                    },
+                    "prompt_eval_count": 50,
+                    "eval_count": 10,
+                    "done": True,
+                })
+            elif ToolThenAnswerOllama.turn == 2:
+                self._send({
+                    "message": {"role": "assistant", "content": "checked"},
+                    "prompt_eval_count": 70,
+                    "eval_count": 5,
+                    "done": True,
+                })
+            else:
+                self._send({
+                    "message": {
+                        "role": "assistant",
+                        "content": json.dumps({
+                            "needed": "charge definition",
+                            "evidence": [{"file": "lib.py", "line": 1, "quote": "def charge(total):"}],
+                            "reason": "verified",
+                            "verdict": "established",
+                        }),
+                    },
+                    "prompt_eval_count": 90,
+                    "eval_count": 25,
+                    "done": True,
+                })
+
+    server, url = serve(ToolThenAnswerOllama)
+    try:
+        client = ollama.OllamaClient(model="test-model", base_url=url)
+        w = agent.Workspace(small_case())
+        text, transcript, calls = agent.review(
+            client.chat,
+            verify.SYSTEM,
+            "check claim",
+            w,
+            verify.SCHEMA,
+            max_calls=4,
+            guide=verify.GUIDE,
+            final_ask=verify.FINAL_ASK,
+        )
+        parsed = verify.parse(text)
+        assert calls == 1
+        assert verify.settle(parsed, w) == "established"
+        assert ToolThenAnswerOllama.turn == 3
+        assert [step["tool"] for step in transcript if "tool" in step] == ["find_definition"]
+    finally:
+        server.shutdown()

@@ -11,8 +11,8 @@
 #
 # The pull request's code is never checked out or run: prdetect reads it through
 # the API. That is why pull_request_target, whose token can write the comment,
-# is safe here. The model is only ever the Ollama server at SERVER_URL, and
-# Langfuse tracing is off, so the code goes nowhere else.
+# is safe here. The model is only ever the Ollama server at SERVER_URL, so the
+# code goes nowhere else.
 name: prdetect
 
 on:
@@ -74,7 +74,7 @@ jobs:
         run: python -m prdetect.cli.fetch --repo "$REPO" --workspace "$OWNER" --pull "$PULL" --out cases.jsonl
 
       - name: Review
-        run: python -m prdetect.cli.pipeline --repo "$REPO" --cases cases.jsonl --run-id "pr-$PULL" --no-langfuse
+        run: python -m prdetect.cli.pipeline --repo "$REPO" --cases cases.jsonl --run-id "pr-$PULL"
 
       - name: Comment
         run: python -m prdetect.cli.comment --run "pr-$PULL" --workspace "$OWNER" --post

@@ -31,7 +31,7 @@ from pathlib import Path
 from statistics import median
 from typing import Sequence
 
-from prdetect import observability, paths, settings
+from prdetect import paths, settings
 from prdetect.cases import Case, Prediction, Span, load_cases, prediction_row
 from prdetect.cli import runs
 from prdetect.detect import anchor, contract, ollama, pack, prompt, scope
@@ -102,8 +102,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--case", action="append", default=[], help="only these cases, e.g. PR-7 (repeatable)")
     parser.add_argument("--run-id")
     parser.add_argument("--out", type=Path, default=paths.RUNS)
-    parser.add_argument("--langfuse", action=argparse.BooleanOptionalAction, default=True,
-                        help="trace model calls with Langfuse when keys are set in .env")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
@@ -161,12 +159,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     responses: list[ollama.Response] = []
     rejects: list[dict] = []
     failures = dropped = 0
-    langfuse_enabled = (
-        isinstance(detector, ollama.OllamaClient)
-        and bool(args.langfuse)
-        and observability.is_configured()
-    )
-    session_id = f"{args.repo}:{run_id}"
     if detector is not None:
         mode = "a" if done else "w"
         with (run_dir / "responses.jsonl").open(mode, encoding="utf-8", newline="\n") as handle:
@@ -181,32 +173,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     reports, _ = contract.parse(response.text)
                     responses.append(response)
                 else:
-                    trace_name = f"detect:{case.case_id}"
-                    trace_tags = [f"repo:{args.repo}", "stage:detect", f"model:{detector.name}"]
-                    trace_meta = {
-                        "repository": args.repo,
-                        "run_id": run_id,
-                        "stage": "detect",
-                        "case_id": case.case_id,
-                        "pr_title": case.pr_title,
-                        "head_commit": case.head_commit,
-                        "prompt_digest": prompt.digest(),
-                    }
-                    lc_config = observability.build_config(
-                        run_name=trace_name,
-                        session_id=session_id,
-                        tags=trace_tags,
-                        metadata=trace_meta,
-                        enabled=langfuse_enabled,
-                    )
-                    with observability.trace_attributes(
-                        trace_name=trace_name,
-                        session_id=session_id,
-                        tags=trace_tags,
-                        metadata=trace_meta,
-                        enabled=langfuse_enabled,
-                    ):
-                        response = detector.complete(item.system, item.user, schema, config=lc_config)
+                    response = detector.complete(item.system, item.user, schema)
                     responses.append(response)
                     failures += bool(response.error)
                     reports, bad = contract.parse(response.text)
@@ -238,7 +205,6 @@ def main(argv: Sequence[str] | None = None) -> int:
                 anchors.extend({"case_id": case.case_id, "file": d.report.file, "claimed_line": d.report.line,
                                 "line": d.line, "verdict": d.verdict, "detail": d.detail,
                                 "quote": d.report.quote, "title": d.report.title} for d in decisions)
-        observability.flush(enabled=langfuse_enabled)
 
     runs.write_rows(run_dir / "predictions.jsonl", map(prediction_row, predictions))
     runs.write_rows(run_dir / "predictions.anchored.jsonl", map(prediction_row, anchored))
